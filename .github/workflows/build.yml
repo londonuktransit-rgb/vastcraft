@@ -1,0 +1,54 @@
+name: Build VastCraft packs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Generate textures
+        run: python generators/gen_textures.py
+      - name: Generate Bedrock packs
+        run: python generators/gen_bedrock.py
+      - name: Package installable files
+        run: python generators/build.py
+      - name: Upload installable packs
+        uses: actions/upload-artifact@v4
+        with:
+          name: VastCraft-Bedrock
+          path: |
+            deliverables/VastCraft.mcaddon
+            deliverables/VastCraft_BP.mcpack
+            deliverables/VastCraft_RP.mcpack
+            deliverables/VastCraft_Retexture.mcpack
+            deliverables/VastCraft_showcase.png
+            deliverables/CONTENT.md
+      - name: Publish Release with installable packs
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: VastCraft v1.0.0 (Bedrock)
+          make_latest: true
+          body: |
+            VastCraft - 331 new things for Minecraft Bedrock 1.21+.
+            Download VastCraft.mcaddon and open it with Minecraft to install.
+            Optional: VastCraft_Retexture.mcpack retextures 137 vanilla items/blocks.
+          files: |
+            deliverables/VastCraft.mcaddon
+            deliverables/VastCraft_BP.mcpack
+            deliverables/VastCraft_RP.mcpack
+            deliverables/VastCraft_Retexture.mcpack
+            deliverables/VastCraft_showcase.png
+            deliverables/CONTENT.md
